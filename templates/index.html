@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="he">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>בונה דוחות מעבדה בפיזיקה</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div id="main-content-wrapper" class="bg-white rounded-xl shadow-2xl p-6 sm:p-8 md:p-10 w-full max-w-3xl" dir="rtl">
+
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-900 data-translate" data-key="main_title">בונה דוחות מעבדה בפיזיקה
+            </h1>
+            <p id="header-subtitle" class="text-gray-600 mt-2 data-translate" data-key="main_subtitle">קבל משוב בינה
+                מלאכותית בכל שלב לכתיבת דוח מושלם.</p>
+        </div>
+
+        <div id="setup-screen">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4 data-translate" data-key="setup_title">הגדרה ראשונית
+            </h2>
+            <div class="mb-4">
+                <label for="student-name" class="block text-sm font-medium text-gray-700 mb-1 data-translate"
+                    data-key="setup_name_label">שמך:</label>
+                <input type="text" id="student-name"
+                    class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                    placeholder="הזן את שמך">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1 data-translate"
+                    data-key="setup_grade_label">כיתה:</label>
+                <div>
+                    <label class="radio-label"> <input type="radio" name="grade" value="10th" class="radio-input"
+                            checked> י' </label>
+                    <label class="radio-label"> <input type="radio" name="grade" value="11th" class="radio-input"> י"א
+                    </label>
+                    <label class="radio-label"> <input type="radio" name="grade" value="12th" class="radio-input"> י"ב
+                    </label>
+                </div>
+            </div>
+            <div class="mb-4">
+                <label for="api-key" class="block text-sm font-medium text-gray-700 mb-1 data-translate"
+                    data-key="setup_apikey_label">מפתח API של Gemini:</label>
+                <input type="password" id="api-key"
+                    class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                    placeholder="הזן את מפתח ה-API שלך">
+                <p class="text-xs text-gray-500 mt-1 data-translate" data-key="setup_apikey_help">
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-indigo-600 hover:underline">קבל מפתח API בחינם מכאן</a>
+                </p>
+            </div>
+            <button id="start-button"
+                class="w-full bg-indigo-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition duration-300 data-translate"
+                data-key="setup_start_button"> התחל בבניית הדוח </button>
+            <p id="setup-error" class="text-red-500 text-sm mt-2 hidden data-translate" data-key="setup_error">אנא הזן
+                את שמך.</p>
+
+            <!-- Saved Reports Section -->
+            <div id="saved-reports-section" class="mt-8 pt-6 border-t border-gray-200">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3 data-translate" data-key="saved_reports_title">דוחות שמורים</h3>
+                <p id="no-reports-message" class="text-gray-500 text-sm hidden data-translate" data-key="no_saved_reports">אין דוחות שמורים עדיין</p>
+                <div id="saved-reports-list" class="space-y-2 max-h-60 overflow-y-auto">
+                    <!-- Reports will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <div id="app-container" style="display: none;">
+            <!-- Settings button -->
+            <div class="flex justify-end mb-4">
+                <button id="settings-button" class="text-gray-600 hover:text-gray-800 p-2 rounded-lg hover:bg-gray-100 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="progress-container" class="w-full">
+                <div id="step-indicators"></div>
+                <div class="bg-gray-200 rounded-full h-2.5 w-full mt-1">
+                    <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500"
+                        style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div id="step-content" class="mb-6">
+                <h2 id="step-title" class="text-2xl font-semibold text-gray-800 mb-2"></h2>
+                <p id="step-purpose" class="text-sm text-gray-500 italic mb-3"></p>
+                <p id="step-prompt" class="text-gray-600 mb-4 whitespace-pre-wrap"></p>
+                <textarea id="user-input"
+                    class="w-full h-48 p-4 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none mb-4"
+                    data-translate-placeholder="step_placeholder"></textarea>
+                <div id="image-section" class="hidden mt-4 p-4 border border-dashed border-gray-300 rounded-lg">
+                    <p class="text-gray-700 font-medium mb-2 data-translate" data-key="upload_prompt">העלה גרף/דיאגרמה
+                        (אופציונלי):</p> <input type="file" id="image-upload" accept="image/*"> <label
+                        for="image-upload" class="file-upload-label data-translate" data-key="upload_button">בחר
+                        תמונה</label> <span id="file-name" class="ml-3 text-gray-600 data-translate"
+                        data-key="upload_no_file">לא נבחר קובץ</span> <img id="image-preview" src="#"
+                        alt="Image preview" class="hidden" />
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-4">
+                <button id="back-button"
+                    class="flex items-center justify-center w-full sm:w-auto bg-gray-500 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 transition duration-300 hidden">
+                    <span class="inline-block"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                            stroke-width="1.5" stroke="currentColor" class="w-4 h-4 inline-block mr-1">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                        </svg></span> <span class="data-translate" data-key="back_button">חזור</span> </button>
+                <button id="save-progress-button"
+                    class="flex items-center justify-center w-full sm:w-auto bg-green-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition duration-300">
+                    <span id="save-progress-text" class="data-translate" data-key="save_button">שמור התקדמות</span>
+                    <div id="save-loader" class="spinner hidden ml-2"></div>
+                </button>
+                <button id="submit-button"
+                    class="flex items-center justify-center w-full sm:w-auto bg-indigo-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition duration-300">
+                    <span id="submit-text" class="data-translate" data-key="feedback_button">קבל משוב</span>
+                    <div id="loader" class="spinner hidden ml-2"></div>
+                </button>
+            </div>
+            <p id="save-status" class="text-sm text-green-600 mt-2 hidden"></p>
+
+            <div id="feedback-container" class="mt-6 p-5 border rounded-lg hidden">
+                <h3 id="feedback-title" class="text-lg font-semibold mb-2"></h3>
+                <p id="feedback-text" class="text-gray-700 mb-3"></p>
+                <ul id="feedback-suggestions" class="list-disc list-inside text-gray-700 space-y-1 ml-4"></ul>
+
+                <div id="follow-up-section" class="hidden">
+                    <h4 class="text-md font-semibold text-gray-800 mt-4 mb-2 data-translate" data-key="followup_title">
+                        שאלת בונוס (רשות):</h4>
+                    <div id="follow-up-questions-list"></div>
+                    <textarea id="follow-up-answer"
+                        class="w-full h-24 mt-2 p-3 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+                        data-translate-placeholder="followup_placeholder"></textarea>
+                    <div class="flex items-center gap-4 mt-2">
+                        <button id="submit-follow-up"
+                            class="flex items-center justify-center w-full sm:w-auto bg-purple-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition duration-300">
+                            <span id="follow-up-submit-text" class="data-translate" data-key="followup_submit">שלח
+                                תשובה</span>
+                            <div id="follow-up-loader" class="spinner hidden ml-2"></div>
+                        </button>
+                    </div>
+                    <p id="follow-up-answer-feedback" class="text-sm"></p>
+                </div>
+            </div>
+
+            <button id="next-button"
+                class="w-full sm:w-auto bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition duration-300 hidden mt-4">
+                <span class="data-translate" data-key="next_button">השלב הבא</span> <span class="inline-block"><svg
+                        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                        stroke="currentColor" class="w-4 h-4 inline-block ml-1">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                    </svg></span> </button>
+
+        </div>
+
+        <div id="final-report-container" class="hidden">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4 data-translate" data-key="final_title">דוח המעבדה השלם
+                שלך</h2>
+            <p class="text-gray-600 mb-4 data-translate" data-key="final_subtitle">כל הכבוד! ניתן לעיין בדוח למטה או
+                להוריד אותו כמסמך Word.</p>
+
+            <div class="flex border-b border-gray-200 mb-4">
+                <button id="show-student-report-btn"
+                    class="py-2 px-4 font-semibold border-b-2 border-indigo-600 text-indigo-600 data-translate"
+                    data-key="toggle_student_report">דוח תלמיד/ה</button>
+                <button id="show-teacher-report-btn"
+                    class="py-2 px-4 font-semibold text-gray-500 hover:text-gray-700 data-translate"
+                    data-key="toggle_teacher_report">דוח מורה</button>
+            </div>
+
+            <div id="final-report-content-container"
+                class="w-full h-96 p-4 bg-gray-50 border border-gray-300 rounded-lg shadow-inner overflow-y-auto">
+                <div id="final-report-content"></div>
+                <div id="final-report-teacher-content" class="hidden"></div>
+            </div>
+            <div class="flex flex-wrap gap-4 mt-4">
+                <button id="copy-button"
+                    class="flex items-center justify-center flex-grow sm:flex-grow-0 bg-green-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition duration-300 data-translate"
+                    data-key="copy_button"> העתק טקסט הדוח </button>
+                <button id="start-over-button"
+                    class="flex items-center justify-center flex-grow sm:flex-grow-0 bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition duration-300 data-translate"
+                    data-key="start_over_button"> התחל מחדש </button>
+            </div>
+            <textarea id="clipboard-helper" class="absolute -left-full top-0 h-1 w-1"></textarea>
+            <p id="copy-success" class="mt-2 hidden"></p>
+            <p id="download-status" class="mt-2 hidden"></p>
+            <div id="final-grade-section" class="hidden mt-6">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2 data-translate" data-key="final_grade_title">הערכה
+                    כללית של הדוח</h3>
+                <div id="grade-loader" class="spinner mx-auto my-4"></div>
+                <div id="grade-content" class="hidden space-y-4">
+                </div>
+                <p id="grade-error" class="text-red-500 hidden data-translate" data-key="final_grade_error">לא ניתן היה
+                    לקבל הערכה סופית.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50" style="direction: rtl;">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md mx-4">
+            <h3 class="text-xl font-semibold text-gray-800 mb-4 data-translate" data-key="settings_title">הגדרות</h3>
+            <div class="mb-4">
+                <label for="settings-api-key" class="block text-sm font-medium text-gray-700 mb-1 data-translate" data-key="setup_apikey_label">מפתח API של Gemini:</label>
+                <input type="password" id="settings-api-key" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500" placeholder="הזן מפתח API חדש">
+                <p class="text-xs text-gray-500 mt-1 data-translate" data-key="setup_apikey_help">
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-indigo-600 hover:underline">קבל מפתח API בחינם מכאן</a>
+                </p>
+            </div>
+            <div class="flex gap-3">
+                <button id="save-settings-button" class="flex-1 bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300 data-translate" data-key="settings_save">שמור</button>
+                <button id="cancel-settings-button" class="flex-1 bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 transition duration-300 data-translate" data-key="settings_cancel">ביטול</button>
+            </div>
+            <p id="settings-status" class="text-sm mt-2 hidden"></p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
